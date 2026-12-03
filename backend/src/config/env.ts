@@ -14,4 +14,5 @@ const schema = z.object({
     .transform((s) => s.split(",").map((o) => o.trim())),
 });
 
+// Crash if the env if config is wrong
 export const env = schema.parse(process.env);
