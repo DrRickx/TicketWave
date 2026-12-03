@@ -23,5 +23,8 @@
   "homepage": "https://github.com/DrRickx/TicketWave#readme",
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "allowScripts": {
+    "argon2@0.45.2": true
   }
 }
