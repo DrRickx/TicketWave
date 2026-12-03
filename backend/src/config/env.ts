@@ -7,7 +7,7 @@ const schema = z.object({
     .default("development"),
   PORT: z.coerce.number().default(3000),
   JWT_ACCESS_SECRET: z.string().min(32, "Use at least 32 characters"),
-  JWT_TTL_SEC: z.coerce.number().default(900),
+  ACCESS_TTL_SEC: z.coerce.number().default(900),
   JWT_TTL_DAYS: z.coerce.number().default(14),
   ALLOWED_ORIGINS: z
     .string()
