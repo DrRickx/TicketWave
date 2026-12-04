@@ -2,7 +2,7 @@ import { AppError } from "../utils/AppError";
 import type { Request, Response, NextFunction } from "express";
 import { verifyAccessToken } from "../utils/Crypto";
 import catchAsync from "../utils/CatchAsync";
-// import { AuthService } from "../services/auth.services";
+import { AuthService } from "../service/auth.service";
 
 export const requireAuth = catchAsync(
   async (req: Request, _res: Response, next: NextFunction) => {
