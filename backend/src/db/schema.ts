@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  check,
   date,
+  doublePrecision,
   index,
   inet,
   integer,
@@ -172,4 +174,139 @@ export const oneTimeTokens = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("idx_ott_user_purpose").on(t.userId, t.purpose)],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    name: varchar("name").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index("idx_categories_name").on(t.name)],
+);
+
+export type Category = typeof categories.$inferSelect;
+export type NewCategory = typeof categories.$inferInsert;
+
+export const venues = pgTable(
+  "venues",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    name: varchar("name").notNull(),
+    description: text("description"),
+    venueUrl: varchar("venue_url"),
+
+    // Location
+    streetAddress: text("street_address").notNull(), // "123 Rizal St., Bldg B"
+    provinceCode: varchar("province_code", { length: 10 }).references(
+      () => provinces.code,
+    ),
+    cityCode: varchar("city_code", { length: 10 })
+      .notNull()
+      .references(() => cities.code),
+    barangayCode: varchar("barangay_code", { length: 10 })
+      .notNull()
+      .references(() => barangays.code),
+    postalCode: varchar("postal_code", { length: 10 }),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    timezone: varchar("timezone").notNull().default("Asia/Manila"), // IANA, e.g. "Asia/Manila"
+
+    capacity: integer("capacity").notNull(),
+
+    // Contact
+    contactEmail: varchar("contact_email"),
+    contactPhone: varchar("contact_phone"),
+    website: varchar("website"),
+
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("idx_venues_name").on(t.name),
+    index("idx_venues_location").on(t.provinceCode, t.cityCode, t.barangayCode),
+    check("check_venues_capacity", sql`${t.capacity} >= 0`),
+  ],
+);
+
+export type Venue = typeof venues.$inferSelect;
+export type NewVenue = typeof venues.$inferInsert;
+
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    title: varchar("title").notNull(),
+    description: varchar("description"),
+    bannerUrl: varchar("banner_url"),
+    categoryId: uuid("category")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    venue: uuid("venue")
+      .notNull()
+      .references(() => venues.id, { onDelete: "cascade" }),
+    datefrom: date("date_from").notNull(),
+    dateto: date("date_to").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updated: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("idx_events_title").on(t.title),
+    index("idx_events_category").on(t.categoryId),
+    index("idx_events_venue").on(t.venue),
+    index("idx_events_date_range").on(t.datefrom, t.dateto),
+    check("check_events_date_range", sql`${t.datefrom} <= ${t.dateto}`),
+  ],
+);
+
+export type Event = typeof events.$inferSelect;
+export type NewEvent = typeof events.$inferInsert;
+
+// Location
+export const provinces = pgTable("provinces", {
+  code: varchar("code", { length: 10 }).primaryKey(), // PSGC code
+  name: varchar("name").notNull(),
+  regionCode: varchar("region_code", { length: 10 }).notNull(),
+});
+
+export const cities = pgTable(
+  "cities",
+  {
+    code: varchar("code", { length: 10 }).primaryKey(),
+    name: varchar("name").notNull(),
+    provinceCode: varchar("province_code", { length: 10 }).references(
+      () => provinces.code,
+    ), // nullable for NCR
+    regionCode: varchar("region_code", { length: 10 }).notNull(),
+  },
+  (t) => [index("idx_cities_province_code").on(t.provinceCode)],
+);
+
+export const barangays = pgTable(
+  "barangays",
+  {
+    code: varchar("code", { length: 10 }).primaryKey(),
+    name: varchar("name").notNull(),
+    cityCode: varchar("city_code", { length: 10 })
+      .notNull()
+      .references(() => cities.code),
+  },
+  (t) => [index("idx_barangays_city_code").on(t.cityCode)],
 );
