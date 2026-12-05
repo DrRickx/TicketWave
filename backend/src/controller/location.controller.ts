@@ -7,7 +7,7 @@ import { ValidationError } from "../utils/AppError";
 
 export class LocationController {
   static getProvinces = catchAsync(async (req: Request, res: Response) => {
-    const [province] = await db
+    const province = await db
       .select({ code: provinces.code, name: provinces.name })
       .from(provinces)
       .orderBy(asc(provinces.name));
@@ -23,7 +23,7 @@ export class LocationController {
         "PROVINCE_CODE_MISSING",
       );
     }
-    const [city] = await db
+    const city = await db
       .select({ code: cities.code, name: cities.name })
       .from(cities)
       .where(eq(cities.provinceCode, provinceCode))
@@ -36,7 +36,7 @@ export class LocationController {
     const cityCode = String(req.query.cityCode ?? "");
     if (!cityCode)
       throw new ValidationError("City code is required", "CITY_CODE_MISSING");
-    const [bgy] = await db
+    const bgy = await db
       .select({ code: barangays.code, name: barangays.name })
       .from(barangays)
       .where(eq(barangays.cityCode, cityCode))
