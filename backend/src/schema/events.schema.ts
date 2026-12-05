@@ -1,4 +1,5 @@
 import { date, z } from "zod";
+import { eventStatusEnum } from "../db/schema";
 
 export const eventIdSchema = z.object({ id: z.uuid() });
 
@@ -9,6 +10,7 @@ export const listEventsSchema = z
     search: z.string().trim().min(1).max(100).optional(),
     category: z.uuid().optional(),
     venue: z.uuid().optional(),
+    status: z.enum(eventStatusEnum.enumValues),
     dateFrom: z.iso.date().optional(),
     dateTo: z.iso.date().optional(),
     sortBy: z.enum(["title", "dateFrom", "dateTo"]).default("dateFrom"),
@@ -34,6 +36,7 @@ export const toPublicEventSchema = z.object({
   bannerUrl: z.string().nullable(),
   dateFrom: z.string(),
   dateTo: z.string(),
+  status: z.enum(eventStatusEnum.enumValues),
   category: z.object({ name: z.string() }),
   venue: z.object({ name: z.string() }),
   createdBy: z.object({
@@ -49,6 +52,7 @@ export const createEventSchema = z.object({
   description: z.string().trim().min(1).max(1000).optional(),
   bannerUrl: z.string().optional(),
   categoryId: z.uuid("Category is required"),
+  status: z.enum(eventStatusEnum.enumValues).default("draft"),
   venue: z.uuid("Venue is required"),
   dateFrom: z.string("Starting date is required").refine(
     (value) => {

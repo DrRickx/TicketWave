@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "status" "event_status" DEFAULT 'draft'::"event_status" NOT NULL;

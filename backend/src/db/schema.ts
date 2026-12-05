@@ -263,6 +263,7 @@ export const events = pgTable(
     categoryId: uuid("category")
       .notNull()
       .references(() => categories.id, { onDelete: "cascade" }),
+    status: eventStatusEnum("status").notNull().default("draft"),
     venue: uuid("venue")
       .notNull()
       .references(() => venues.id, { onDelete: "cascade" }),

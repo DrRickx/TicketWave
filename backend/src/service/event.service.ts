@@ -71,6 +71,7 @@ export class EventService {
           title: events.title,
           description: events.description,
           bannerUrl: events.bannerUrl,
+          status: events.status,
           dateFrom: events.datefrom,
           dateTo: events.dateto,
           category: { name: categories.name },
