@@ -45,6 +45,13 @@ export const registrationStatusEnum = pgEnum("registration_status", [
   "cancelled",
 ]);
 
+export const eventStatusEnum = pgEnum("event_status", [
+  "draft",
+  "published",
+  "cancelled",
+  "completed",
+]);
+
 export const signInFailureEnum = pgEnum("sign_in_failure_reason", [
   "bad_password",
   "unknown_user",
@@ -261,8 +268,11 @@ export const events = pgTable(
       .references(() => venues.id, { onDelete: "cascade" }),
     datefrom: date("date_from").notNull(),
     dateto: date("date_to").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
-    updated: timestamp("updated_at")
+    updatedAt: timestamp("updated_at")
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
