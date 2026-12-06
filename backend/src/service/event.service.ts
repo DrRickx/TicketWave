@@ -10,6 +10,7 @@ import {
   gte,
   ilike,
   lte,
+  ne,
   or,
   SQL,
 } from "drizzle-orm";
@@ -31,11 +32,13 @@ const SORT_COLUMNS = {
 } as const;
 
 // stop users' "%" and "_" from acting as wildcards in LIKE
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 export class EventService {
   static async list(q: ListEventsQuery): Promise<PaginatedEvents> {
-    const filters: SQL[] = [];
+    const filters: SQL[] = [
+      q.status ? ne(events.status, "draft") : undefined,
+    ].filter((filter): filter is SQL => filter !== undefined);
 
     // Search for event name, venue, or category
     if (q.search) {
@@ -126,7 +129,7 @@ export class EventService {
       .innerJoin(venues, eq(events.venue, venues.id))
       .innerJoin(categories, eq(events.categoryId, categories.id))
       .innerJoin(userProfiles, eq(events.createdBy, userProfiles.userId))
-      .where(eq(events.id, id))
+      .where(and(eq(events.id, id), eq(events.status, "published")))
       .limit(1);
 
     if (!event) throw new NotFoundError("Event not found", "EVENT_NOT_FOUND");

@@ -11,8 +11,8 @@ import { UnauthorizedError } from "../utils/AppError";
 
 export class EventController {
   static list = catchAsync(async (req: Request, res: Response) => {
-    const query = listEventsSchema.parse(req.query);
-    const result = await EventService.list(query);
+    const q = listEventsSchema.parse(req.query);
+    const result = await EventService.list(q);
     res.status(200).json(result);
   });
 

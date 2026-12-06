@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { createRequire } from "node:module";
 import {
   check,
   date,
@@ -14,7 +15,8 @@ import {
   varchar,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { uuidv7 as uuid7 } from "uuidv7";
+
+import { v7 as uuid7 } from "uuid";
 
 export const userRoleEnum = pgEnum("user_roles", [
   "organizer",
