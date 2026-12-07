@@ -8,6 +8,11 @@ import { restrictTo } from "../middleware/Auth.middleware";
 const router = Router();
 
 router.get("/", EventController.list);
+router.get(
+  "/manage",
+  restrictTo("organizer", "admin"),
+  EventController.listManaged,
+);
 router.get("/:id", EventController.getById);
 router.post(
   "/",

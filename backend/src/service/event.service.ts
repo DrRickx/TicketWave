@@ -10,7 +10,6 @@ import {
   gte,
   ilike,
   lte,
-  ne,
   or,
   SQL,
 } from "drizzle-orm";
@@ -19,6 +18,7 @@ import {
   toPublicEventSchema,
   type CreateEventInput,
   type ListEventsQuery,
+  type ListPublicEventsQuery,
   type PublicEvent,
   type UpdateEventInput,
 } from "../schema/events.schema";
@@ -35,9 +35,28 @@ const SORT_COLUMNS = {
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 export class EventService {
-  static async list(q: ListEventsQuery): Promise<PaginatedEvents> {
+  static listPublic(q: ListPublicEventsQuery): Promise<PaginatedEvents> {
+    return this.list(q, eq(events.status, "published"));
+  }
+
+  static listForOrganizer(
+    q: ListEventsQuery,
+    userId: string,
+  ): Promise<PaginatedEvents> {
+    return this.list(q, eq(events.createdBy, userId));
+  }
+
+  static listForAdmin(q: ListEventsQuery): Promise<PaginatedEvents> {
+    return this.list(q);
+  }
+
+  private static async list(
+    q: ListEventsQuery,
+    visibilityFilter?: SQL,
+  ): Promise<PaginatedEvents> {
     const filters: SQL[] = [
-      q.status ? ne(events.status, "draft") : undefined,
+      visibilityFilter,
+      q.status ? eq(events.status, q.status) : undefined,
     ].filter((filter): filter is SQL => filter !== undefined);
 
     // Search for event name, venue, or category

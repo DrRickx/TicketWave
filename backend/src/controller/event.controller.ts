@@ -3,6 +3,7 @@ import {
   createEventSchema,
   eventIdSchema,
   listEventsSchema,
+  listPublicEventsSchema,
   updateEventSchema,
 } from "../schema/events.schema";
 import { EventService } from "../service/event.service";
@@ -11,8 +12,20 @@ import { UnauthorizedError } from "../utils/AppError";
 
 export class EventController {
   static list = catchAsync(async (req: Request, res: Response) => {
+    const q = listPublicEventsSchema.parse(req.query);
+    const result = await EventService.listPublic(q);
+    res.status(200).json(result);
+  });
+
+  static listManaged = catchAsync(async (req: Request, res: Response) => {
+    const user = req.user;
+    if (!user) throw new UnauthorizedError("Authentication is required");
+
     const q = listEventsSchema.parse(req.query);
-    const result = await EventService.list(q);
+    const result =
+      user.role === "admin"
+        ? await EventService.listForAdmin(q)
+        : await EventService.listForOrganizer(q, user.id);
     res.status(200).json(result);
   });
 

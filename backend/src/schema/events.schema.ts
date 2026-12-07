@@ -3,31 +3,44 @@ import { eventStatusEnum } from "../db/schema";
 
 export const eventIdSchema = z.object({ id: z.uuid() });
 
+const eventListFields = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  search: z.string().trim().min(1).max(100).optional(),
+  category: z.uuid().optional(),
+  venue: z.uuid().optional(),
+  dateFrom: z.iso.date().optional(),
+  dateTo: z.iso.date().optional(),
+  sortBy: z.enum(["title", "dateFrom", "dateTo"]).default("dateFrom"),
+  order: z.enum(["asc", "desc"]).default("asc"),
+};
+
+const isValidEventDateRange = (d: {
+  dateFrom?: string | undefined;
+  dateTo?: string | undefined;
+}) =>
+  d.dateFrom === undefined ||
+  d.dateTo === undefined ||
+  d.dateFrom <= d.dateTo;
+
+const eventDateRangeError = {
+  message: "Starting date must not be after ending date",
+  path: ["dateFrom"],
+};
+
+export const listPublicEventsSchema = z
+  .object(eventListFields)
+  .refine(isValidEventDateRange, eventDateRangeError);
+
 export const listEventsSchema = z
   .object({
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(10),
-    search: z.string().trim().min(1).max(100).optional(),
-    category: z.uuid().optional(),
-    venue: z.uuid().optional(),
-    status: z.enum(eventStatusEnum.enumValues),
-    dateFrom: z.iso.date().optional(),
-    dateTo: z.iso.date().optional(),
-    sortBy: z.enum(["title", "dateFrom", "dateTo"]).default("dateFrom"),
-    order: z.enum(["asc", "desc"]).default("asc"),
+    ...eventListFields,
+    status: z.enum(eventStatusEnum.enumValues).optional(),
   })
-  .refine(
-    (d) =>
-      d.dateFrom === undefined ||
-      d.dateTo === undefined ||
-      d.dateFrom <= d.dateTo,
-    {
-      message: "Starting date must not be after ending date",
-      path: ["dateFrom"],
-    },
-  );
+  .refine(isValidEventDateRange, eventDateRangeError);
 
 export type ListEventsQuery = z.infer<typeof listEventsSchema>;
+export type ListPublicEventsQuery = z.infer<typeof listPublicEventsSchema>;
 
 export const toPublicEventSchema = z.object({
   id: z.string(),
@@ -48,7 +61,7 @@ export const toPublicEventSchema = z.object({
 export type PublicEvent = z.infer<typeof toPublicEventSchema>;
 
 export const createEventSchema = z.object({
-  title: z.string("Titel is required").trim().min(1).max(255),
+  title: z.string("Title is required").trim().min(1).max(255),
   description: z.string().trim().min(1).max(1000).optional(),
   bannerUrl: z.string().optional(),
   categoryId: z.uuid("Category is required"),
