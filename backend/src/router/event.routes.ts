@@ -4,6 +4,7 @@ import { validate } from "../middleware/validate";
 import { createEventSchema, updateEventSchema } from "../schema/events.schema";
 import { csrfGuard } from "../middleware/Csrf.middleware";
 import { restrictTo } from "../middleware/Auth.middleware";
+import { uploadEventImage } from "../middleware/Upload.middleware";
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.get(
 router.get("/:id", EventController.getById);
 router.post(
   "/",
+  uploadEventImage.single("bannerUrl"),
   validate(createEventSchema),
   csrfGuard,
   restrictTo("organizer", "admin"),
@@ -23,6 +25,7 @@ router.post(
 );
 router.put(
   "/:id",
+  uploadEventImage.single("bannerUrl"),
   validate(updateEventSchema),
   csrfGuard,
   restrictTo("organizer", "admin", "staff"),

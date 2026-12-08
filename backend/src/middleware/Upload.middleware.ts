@@ -52,3 +52,9 @@ export const uploadVenueImage = createUploader({
   allowedTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
   maxSizeMB: 5,
 });
+
+export const uploadEventImage = createUploader({
+  folder: "events",
+  allowedTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+  maxSizeMB: 5,
+});

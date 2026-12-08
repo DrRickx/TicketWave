@@ -38,17 +38,30 @@ export class EventController {
   static create = catchAsync(async (req: Request, res: Response) => {
     const data = createEventSchema.parse(req.body);
     const userId = req.user?.id;
+    const bannerUrl = req.file
+      ? `/upload/events/${req.file.filename}`
+      : undefined;
     if (!userId) throw new Error("User ID is missing in request");
-    const result = await EventService.createEvent(data, userId);
+    const result = await EventService.createEvent(
+      { ...data, bannerUrl },
+      userId,
+    );
     res.status(201).json(result);
   });
 
   static update = catchAsync(async (req: Request, res: Response) => {
     const { id } = eventIdSchema.parse(req.params);
     const data = updateEventSchema.parse(req.body);
+    const newBannerUrl = req.file
+      ? `/upload/events/${req.file.filename}`
+      : undefined;
     const userId = req.user?.id;
     if (!userId) throw new UnauthorizedError("User ID is missing in request");
-    const result = await EventService.updateEvent(id, data, userId);
+    const result = await EventService.updateEvent(
+      id,
+      { ...data, bannerUrl: newBannerUrl },
+      userId,
+    );
     res.status(200).json(result);
   });
 
