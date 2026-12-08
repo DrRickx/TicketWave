@@ -1,4 +1,8 @@
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
@@ -6,6 +10,8 @@ import { env } from "./src/config/env";
 import helmet from "helmet";
 import apiRoutes from "./src/router/index";
 import { errorHandler } from "./src/middleware/ErrorHandler.middleware";
+import { UPLOAD_ROOT } from "./src/middleware/Upload.middleware";
+import multer from "multer";
 
 const app = express();
 
@@ -30,5 +36,13 @@ app.use("/api/v1/", apiRoutes);
 
 // Middleware error handler
 app.use(errorHandler);
+app.use("/upload", express.static(UPLOAD_ROOT));
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ message: err.message, code: err.code });
+  }
+  return res.status(400).json({ message: err.message });
+});
 
 export default app;

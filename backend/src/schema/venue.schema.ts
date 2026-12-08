@@ -4,8 +4,8 @@ export const venueIdParamSchema = z.object({ id: z.uuid() });
 
 const optionalCoordinate = (min: number, max: number) =>
   z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.coerce.number().finite().min(min).max(max).optional(),
+    (v) => (v === "" || v == null ? undefined : v),
+    z.coerce.number().min(min).max(max).optional(),
   );
 
 const optionalCapacity = z.preprocess(
@@ -67,7 +67,7 @@ export const createVenueSchema = z.object({
   postalCode: z.string().trim().optional(),
   latitude: optionalCoordinate(-90, 90),
   longitude: optionalCoordinate(-180, 180),
-  capacity: z.int("Capacity is required").positive(),
+  capacity: z.coerce.number().int("Capacity is required").positive(),
   contactEmail: z.string().trim().optional(),
   contactPhone: z.string().trim().optional(),
   website: z.string().trim().optional(),
