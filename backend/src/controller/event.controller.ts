@@ -59,7 +59,7 @@ export class EventController {
     if (!userId) throw new UnauthorizedError("User ID is missing in request");
     const result = await EventService.updateEvent(
       id,
-      { ...data, bannerUrl: newBannerUrl },
+      { ...data, ...(newBannerUrl && { bannerUrl: newBannerUrl }) },
       userId,
     );
     res.status(200).json(result);
