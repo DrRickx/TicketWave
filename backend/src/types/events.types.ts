@@ -11,3 +11,10 @@ export type PaginatedEvents = {
     hasPrev: boolean;
   };
 };
+
+export type AddStaffResult = {
+  eventId: string;
+  title: string;
+  addedBy: string;
+  staff: { staffId: string; email: string; name: string }[];
+};

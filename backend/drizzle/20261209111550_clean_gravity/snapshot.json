@@ -1,0 +1,289 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e0c88440-6307-416b-a65f-e29eb7ccc220",
+  "prevIds": [
+    "16c5b884-2012-4eb2-9a4d-4ed137af7a08"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "venue_staffs"
+      ],
+      "writes": [
+        "s|tbl|public.venue_staffs",
+        "n|tbl|public.venue_staffs",
+        "e|tbl|public.venue_staffs",
+        "n|rel|public.venue_staffs",
+        "n|type|public.venue_staffs",
+        "n|rel|public.venue_staffs_pkey",
+        "n|rel|public.venue_staffs_event_staff_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "venue_staffs"
+      ],
+      "writes": [
+        "s|fk|public.venue_staffs.venue_staffs_event_id_events_id_fkey",
+        "n|fk|public.venue_staffs.venue_staffs_event_id_events_id_fkey",
+        "e|fk|public.venue_staffs.venue_staffs_event_id_events_id_fkey",
+        "n|con|public.venue_staffs.venue_staffs_event_id_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.venue_staffs",
+        "n|sch|public",
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.venue_staffs.event_id",
+        "n|col|public.events.id",
+        "e|uniqueness|public.events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "venue_staffs"
+      ],
+      "writes": [
+        "s|fk|public.venue_staffs.venue_staffs_staff_id_users_id_fkey",
+        "n|fk|public.venue_staffs.venue_staffs_staff_id_users_id_fkey",
+        "e|fk|public.venue_staffs.venue_staffs_staff_id_users_id_fkey",
+        "n|con|public.venue_staffs.venue_staffs_staff_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.venue_staffs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.venue_staffs.staff_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "venue_staffs"
+      ],
+      "writes": [
+        "s|fk|public.venue_staffs.venue_staffs_added_by_users_id_fkey",
+        "n|fk|public.venue_staffs.venue_staffs_added_by_users_id_fkey",
+        "e|fk|public.venue_staffs.venue_staffs_added_by_users_id_fkey",
+        "n|con|public.venue_staffs.venue_staffs_added_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.venue_staffs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.venue_staffs.added_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "venue_staffs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "staff_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "added_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_staffs_event_id_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_staffs_staff_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "staff_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_staffs_added_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "added_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_staffs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_staffs_event_staff_unique",
+        "nameExplicit": true,
+        "columns": [
+          "event_id",
+          "staff_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "venue_staffs",
+        "name": "venue_stafs_added_by_not_staff",
+        "value": "\"added_by\" <> \"staff_id\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

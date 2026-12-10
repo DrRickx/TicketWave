@@ -1,5 +1,12 @@
 import { db } from "../config/db";
-import { categories, events, userProfiles, users, venues } from "../db/schema";
+import {
+  categories,
+  events,
+  eventStaffs,
+  userProfiles,
+  users,
+  venues,
+} from "../db/schema";
 import {
   and,
   asc,
@@ -9,11 +16,16 @@ import {
   eq,
   gte,
   ilike,
+  inArray,
   lte,
   or,
   SQL,
 } from "drizzle-orm";
-import { NotFoundError, ValidationError } from "../utils/AppError";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../utils/AppError";
 import {
   toPublicEventSchema,
   type CreateEventInput,
@@ -22,7 +34,8 @@ import {
   type PublicEvent,
   type UpdateEventInput,
 } from "../schema/events.schema";
-import type { PaginatedEvents } from "../types/events.types";
+import type { AddStaffResult, PaginatedEvents } from "../types/events.types";
+import { sanitizeFullName } from "../utils/Sanitizer";
 
 const SORT_COLUMNS = {
   createdAt: events.createdAt,
@@ -159,6 +172,88 @@ export class EventService {
       venue: event.venues,
       createdBy: event.user_profiles,
     });
+  }
+
+  static async addStaff(
+    eventId: string,
+    addedBy: string,
+    staffEmails: string[],
+  ): Promise<AddStaffResult> {
+    // normalize + dedupe emails
+    const emails = [
+      ...new Set(
+        staffEmails.map((e) => e.trim().toLowerCase()).filter(Boolean),
+      ),
+    ];
+
+    const [[event], [adder]] = await Promise.all([
+      db
+        .select({ id: events.id, title: events.title })
+        .from(events)
+        .where(eq(events.id, eventId))
+        .limit(1),
+      db
+        .select({
+          firstName: userProfiles.firstName,
+          lastName: userProfiles.lastName,
+        })
+        .from(userProfiles)
+        .where(eq(userProfiles.userId, addedBy))
+        .limit(1),
+    ]);
+
+    if (!event) throw new NotFoundError("Event does not exist");
+    if (!adder) throw new NotFoundError("User does not exist");
+
+    const staffUsers = emails.length
+      ? await db
+          .select({
+            userId: users.id,
+            email: users.email,
+            firstName: userProfiles.firstName,
+            lastName: userProfiles.lastName,
+          })
+          .from(users)
+          .leftJoin(userProfiles, eq(userProfiles.userId, users.id))
+          .where(inArray(users.email, emails))
+      : [];
+
+    // any email with no matching user?
+    const foundEmails = new Set(staffUsers.map((u) => u.email.toLowerCase()));
+    const missing = emails.filter((e) => !foundEmails.has(e));
+    if (missing.length) {
+      throw new NotFoundError(`No user found for: ${missing.join(", ")}`);
+    }
+
+    // self-add check now compares IDs, not emails
+    if (staffUsers.some((u) => u.userId === addedBy)) {
+      throw new ConflictError("You cannot add yourself as a staff");
+    }
+
+    const inserted = staffUsers.length
+      ? await db
+          .insert(eventStaffs)
+          .values(
+            staffUsers.map((u) => ({ eventId, staffId: u.userId, addedBy })),
+          )
+          .onConflictDoNothing()
+          .returning({ staffId: eventStaffs.staffId }) // fixed: same table as insert
+      : [];
+
+    const insertedIds = new Set(inserted.map((row) => row.staffId));
+
+    return {
+      eventId: event.id,
+      title: event.title,
+      addedBy: sanitizeFullName(adder),
+      staff: staffUsers
+        .filter((u) => insertedIds.has(u.userId))
+        .map((u) => ({
+          staffId: u.userId,
+          email: u.email,
+          name: sanitizeFullName(u),
+        })),
+    };
   }
 
   static async createEvent(data: CreateEventInput, userId: string) {

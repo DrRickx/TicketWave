@@ -1,5 +1,6 @@
 import catchAsync from "../utils/CatchAsync";
 import {
+  addStaffSchema,
   createEventSchema,
   eventIdSchema,
   listEventsSchema,
@@ -46,6 +47,14 @@ export class EventController {
       { ...data, bannerUrl },
       userId,
     );
+    res.status(201).json(result);
+  });
+
+  static addStaff = catchAsync(async (req: Request, res: Response) => {
+    const { id } = eventIdSchema.parse(req.params);
+    const userId = req.user?.id as string;
+    const { staffEmails } = addStaffSchema.parse(req.body);
+    const result = await EventService.addStaff(id, userId, staffEmails);
     res.status(201).json(result);
   });
 

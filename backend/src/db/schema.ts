@@ -11,6 +11,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
   varchar,
   type AnyPgColumn,
@@ -291,6 +292,32 @@ export const events = pgTable(
 
 export type Event = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
+
+export const eventStaffs = pgTable(
+  "events_staffs",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addedBy: uuid("added_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("venue_stafs_added_by_not_staff", sql`${t.addedBy} <> ${t.staffId}`),
+    unique("venue_staffs_event_staff_unique").on(t.eventId, t.staffId),
+  ],
+);
+
+export type VenueStaff = typeof eventStaffs.$inferSelect;
+export type NewVenueStaff = typeof eventStaffs.$inferInsert;
 
 // Location
 export const provinces = pgTable("provinces", {

@@ -19,9 +19,7 @@ const isValidEventDateRange = (d: {
   dateFrom?: string | undefined;
   dateTo?: string | undefined;
 }) =>
-  d.dateFrom === undefined ||
-  d.dateTo === undefined ||
-  d.dateFrom <= d.dateTo;
+  d.dateFrom === undefined || d.dateTo === undefined || d.dateFrom <= d.dateTo;
 
 const eventDateRangeError = {
   message: "Starting date must not be after ending date",
@@ -91,3 +89,12 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
 
 export const updateEventSchema = createEventSchema.partial();
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const addStaffSchema = z.object({
+  staffEmails: z
+    .array(z.email("Invalid email address").trim().toLowerCase())
+    .min(1, "At least one email is required")
+    .max(50, "You can add at most 50 staff at once"),
+});
+
+export type AddStaffInput = z.infer<typeof addStaffSchema>;
