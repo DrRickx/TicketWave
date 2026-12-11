@@ -55,6 +55,13 @@ export const eventStatusEnum = pgEnum("event_status", [
   "completed",
 ]);
 
+export const ticketTypesEnum = pgEnum("ticket_types", [
+  "general",
+  "vip",
+  "vvip",
+  "early_bird",
+]);
+
 export const signInFailureEnum = pgEnum("sign_in_failure_reason", [
   "bad_password",
   "unknown_user",
@@ -68,6 +75,11 @@ export const oneTimePurposeEnum = pgEnum("one_time_purpose", [
   "password_reset",
   "magic_link",
   "email_change",
+]);
+
+export const discountTypeEnum = pgEnum("discount_type", [
+  "percentage",
+  "fixed",
 ]);
 
 // User Identity (User)
@@ -311,13 +323,102 @@ export const eventStaffs = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
-    check("venue_stafs_added_by_not_staff", sql`${t.addedBy} <> ${t.staffId}`),
-    unique("venue_staffs_event_staff_unique").on(t.eventId, t.staffId),
+    check(
+      "events_staffs_added_by_not_staff",
+      sql`${t.addedBy} <> ${t.staffId}`,
+    ),
+    unique("events_staffs_event_staff_unique").on(t.eventId, t.staffId),
   ],
 );
 
 export type VenueStaff = typeof eventStaffs.$inferSelect;
 export type NewVenueStaff = typeof eventStaffs.$inferInsert;
+
+export const eventTickets = pgTable(
+  "event_tickets",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    type: ticketTypesEnum("type").default("general").notNull(),
+    priceInCents: integer("price_in_cents").notNull().default(0), // 0 = free
+    currency: text("currency").notNull().default("PHP"),
+    totalQuantity: integer("total_quantity").notNull(),
+    quantitySold: integer("quantity_sold").notNull().default(0),
+    maxPerOrder: integer("max_per_order").notNull().default(1),
+    saleStart: timestamp("sale_start", { withTimezone: true }).notNull(),
+    saleEnd: timestamp("sale_end", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("event_tickets_event_id_idx").on(t.eventId),
+    check("price_non_negative", sql`${t.priceInCents} >= 0`),
+    check(
+      "quantity_valid",
+      sql`${t.totalQuantity} > 0 AND ${t.quantitySold} >= 0 AND ${t.quantitySold} <= ${t.totalQuantity}`,
+    ),
+    check("max_per_order_valid", sql`${t.maxPerOrder} > 0`),
+    check("sale_window_valid", sql`${t.saleEnd} > ${t.saleStart}`),
+  ],
+);
+
+export type EventTickets = typeof eventTickets.$inferSelect;
+export type NewEventTickets = typeof eventTickets.$inferInsert;
+
+export const promoCodes = pgTable(
+  "promo_codes",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    discountType: discountTypeEnum("discount_type").notNull(),
+    discountValue: integer("discount_value").notNull(), // percent (1-100) or cents
+    usageLimit: integer("usage_limit"), // null = unlimited
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("promo_event_code_unique").on(t.eventId, t.code),
+    check(
+      "discount_valid",
+      sql`${t.discountValue} > 0 AND (${t.discountType} <> 'percentage' OR ${t.discountValue} <= 100)`,
+    ),
+  ],
+);
+
+// User Tickets
+export const userTickets = pgTable("user_tickets", {
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => uuid7()),
+  ticketId: uuid("ticket_id")
+    .notNull()
+    .references(() => eventTickets.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+export type UserTicket = typeof userTickets.$inferSelect;
+export type NewUserTicket = typeof userTickets.$inferInsert;
 
 // Location
 export const provinces = pgTable("provinces", {

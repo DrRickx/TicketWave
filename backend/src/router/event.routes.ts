@@ -5,10 +5,12 @@ import { createEventSchema, updateEventSchema } from "../schema/events.schema";
 import { csrfGuard } from "../middleware/Csrf.middleware";
 import { restrictTo } from "../middleware/Auth.middleware";
 import { uploadEventImage } from "../middleware/Upload.middleware";
+import ticketRouter from "./ticket.routes";
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 router.get("/", EventController.list);
+router.use("/:id/tickets", ticketRouter);
 router.get(
   "/manage",
   restrictTo("organizer", "admin"),

@@ -22,6 +22,9 @@
   },
   "homepage": "https://github.com/DrRickx/TicketWave#readme",
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/morgan": "^1.9.10",
     "concurrently": "^10.1.0"
   },
   "allowScripts": {
