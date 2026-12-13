@@ -50,6 +50,7 @@ export const toPublicEventSchema = z.object({
   status: z.enum(eventStatusEnum.enumValues),
   category: z.object({ name: z.string() }),
   venue: z.object({ name: z.string() }),
+  remainingTickets: z.coerce.number(),
   createdBy: z.object({
     firstName: z.string(),
     lastName: z.string(),

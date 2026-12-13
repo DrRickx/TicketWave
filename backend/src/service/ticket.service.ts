@@ -20,8 +20,6 @@ import type {
   UpdateTicketInput,
 } from "../schema/ticket.schema";
 import { sanitizeFullName } from "../utils/Sanitizer";
-import { drainableProtocol } from "node:stream/iter";
-import { da } from "zod/locales";
 
 export class TicketService {
   static async list(id: string): Promise<ToListTickets> {

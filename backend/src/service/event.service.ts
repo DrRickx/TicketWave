@@ -3,6 +3,7 @@ import {
   categories,
   events,
   eventStaffs,
+  eventTickets,
   userProfiles,
   users,
   venues,
@@ -111,6 +112,7 @@ export class EventService {
           dateTo: events.dateto,
           category: { name: categories.name },
           venue: { name: venues.name },
+          remainingTickets: eventTickets.totalQuantity,
           createdBy: {
             firstName: userProfiles.firstName,
             lastName: userProfiles.lastName,
@@ -120,6 +122,7 @@ export class EventService {
         .innerJoin(venues, eq(events.venue, venues.id))
         .innerJoin(categories, eq(events.categoryId, categories.id))
         .innerJoin(userProfiles, eq(events.createdBy, userProfiles.userId))
+        .innerJoin(eventTickets, eq(events.id, eventTickets.eventId ))
         .where(where)
         .orderBy(...orderBy)
         .limit(q.limit)
