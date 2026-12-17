@@ -82,6 +82,23 @@ export const discountTypeEnum = pgEnum("discount_type", [
   "fixed",
 ]);
 
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending",
+  "paid",
+  "expired",
+  "cancelled",
+  "refund_pending",
+  "refunded",
+  "refund_failed",
+]);
+
+export const userTicketStatusEnum = pgEnum("user_ticket_status", [
+  "held",
+  "valid",
+  "cancelled",
+  "checked_in",
+]);
+
 // User Identity (User)
 export const users = pgTable("users", {
   id: uuid("id")
@@ -348,6 +365,7 @@ export const eventTickets = pgTable(
     currency: text("currency").notNull().default("PHP"),
     totalQuantity: integer("total_quantity").notNull(),
     quantitySold: integer("quantity_sold").notNull().default(0),
+    quantityHeld: integer("quantity_held").notNull().default(0),
     maxPerOrder: integer("max_per_order").notNull().default(1),
     saleStart: timestamp("sale_start", { withTimezone: true }).notNull(),
     saleEnd: timestamp("sale_end", { withTimezone: true }).notNull(),
@@ -363,7 +381,10 @@ export const eventTickets = pgTable(
     check("price_non_negative", sql`${t.priceInCents} >= 0`),
     check(
       "quantity_valid",
-      sql`${t.totalQuantity} > 0 AND ${t.quantitySold} >= 0 AND ${t.quantitySold} <= ${t.totalQuantity}`,
+      sql`${t.totalQuantity} > 0
+          AND ${t.quantitySold} >= 0
+          AND ${t.quantityHeld} >= 0
+          AND ${t.quantitySold} + ${t.quantityHeld} <= ${t.totalQuantity}`,
     ),
     check("max_per_order_valid", sql`${t.maxPerOrder} > 0`),
     check("sale_window_valid", sql`${t.saleEnd} > ${t.saleStart}`),
@@ -403,12 +424,20 @@ export const userTickets = pgTable("user_tickets", {
   id: uuid("id")
     .primaryKey()
     .$defaultFn(() => uuid7()),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
   ticketId: uuid("ticket_id")
     .notNull()
     .references(() => eventTickets.id, { onDelete: "cascade" }),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull().unique(),
+  attendeeName: text("attendee_name").notNull(),
+  attendeeEmail: text("attendee_email").notNull(),
+  status: userTicketStatusEnum("status").notNull().default("held"),
+  checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -419,6 +448,80 @@ export const userTickets = pgTable("user_tickets", {
 
 export type UserTicket = typeof userTickets.$inferSelect;
 export type NewUserTicket = typeof userTickets.$inferInsert;
+
+// Orders
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: orderStatusEnum("status").notNull().default("pending"),
+    totalInCents: integer("total_in_cents").notNull().default(0),
+    currency: text("currency").notNull().default("PHP"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    mayaCheckoutId: text("maya_checkout_id").unique(),
+    mayaPaymentId: text("maya_payment_id"),
+    refundId: text("refund_id"),
+    refundAttemps: integer("refund_attemps").notNull().default(0),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    refundedAt: timestamp("refunded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("order_status_expires_dix").on(t.status, t.expiresAt),
+    index("order_status_idx").on(t.userId),
+  ],
+);
+
+// Order: price snapshot
+export const orderItems = pgTable("order_items", {
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => uuid7()),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  ticketId: uuid("ticket_id")
+    .notNull()
+    .references(() => eventTickets.id, { onDelete: "cascade" }),
+  quantity: integer("quantity").notNull(),
+  unitPriceInCents: integer("unit_price_in_cents").notNull(),
+});
+
+// Email
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuid7()),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "order_confirmation"
+    status: text("status").notNull().default("pending"), // pending | sent | failed
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("email_outbox_due_idx").on(t.status, t.nextAttemptAt)],
+);
 
 // Location
 export const provinces = pgTable("provinces", {
